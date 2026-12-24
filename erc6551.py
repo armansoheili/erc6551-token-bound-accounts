@@ -299,6 +299,32 @@ class Registry:
     def get_account(self, address: str) -> TokenBoundAccount | None:
         return self._accounts.get(checksum_address(address))
 
+    def is_deployed(self, implementation: str, chain_id: int,
+                    token_contract: str, token_id: int,
+                    salt: int = 0) -> bool:
+        """Whether the predicted account for a token is already deployed.
+
+        Lets a marketplace or game check for an existing TBA without
+        deploying one (or guessing from a failed ``create_account``).
+
+        >>> nft = ERC721("0xC0FFEE000000000000000000000000000000000001")
+        >>> nft.mint("0xAlice000000000000000000000000000000000001", 7)
+        >>> reg = Registry()
+        >>> impl = "0x0000000000000000000000000000000000000001"
+        >>> reg.is_deployed(impl, 1, nft.address, 7)
+        False
+        >>> acc = reg.create_account(impl, 1, nft, 7)
+        >>> reg.is_deployed(impl, 1, nft.address, 7)
+        True
+        >>> reg.is_deployed(impl, 1, nft.address, 8)
+        False
+        >>> reg.is_deployed(impl, 1, nft.address, 7, salt=1)
+        False
+        """
+        addr = self.account(implementation, chain_id, token_contract,
+                            token_id, salt)
+        return addr in self._accounts
+
 
 def _demo() -> None:
     alice = "0xAlice000000000000000000000000000000000001"
